@@ -1,52 +1,110 @@
 import streamlit as st
-import pandas as pd
 from PIL import Image
+
 from calculoFE import factor_combinado
-
-
-df = pd.read_csv('datos.csv')
 
 logo = Image.open("logo.png")
 
+
 def main():
-    st.set_page_config(page_title='Factor de Escala', page_icon=logo,
-                       initial_sidebar_state="collapsed")
-    
-    st.title("CÁLCULO DE FACTOR DE ESCALA EN COLOMBIA")
-    st.header("Esto sirve para calcular el factor de escala")
-    st.subheader("Por ahora solo sirve para caclular el factor de escala de una proyección transversa de Mercator")
-    st.text(" Tiene que saber el punto de origen y el sistema de coordenadas")
-    st.markdown("Hola  Alejandro  López  Bayona")
-    st.success("Factor de Escala cálculado correctamente")
-    st.warning("Solo sirve para sistema de coordenadas TM")
-    lat = st.number_input("ingrese la latitud de origen: ")
-    lon = st.number_input("ingrese la longitud de origen: ")
-    h = st.number_input("ingrese la altura elipsoidal de origen: ")
-    #st.info("")
-    #st.error("")
-    #st.exception("")
-    crs_proyectado = st.selectbox(
-        "Sistema de referencia",
-        [
-            3116,
-            9377,
-            3115
-        ]
+
+    st.set_page_config(
+        page_title="Factor de Escala",
+        page_icon=logo,
+        initial_sidebar_state="collapsed"
     )
 
-    if st.button("Calcular"):
+    st.title("📐 CÁLCULO DE FACTOR DE ESCALA EN COLOMBIA")
 
-        resultado = factor_combinado(
-            lon,
-            lat,
-            h,
-            crs_proyectado
+    st.info(
+        "Aplicación para el cálculo del factor combinado "
+        "(factor de proyección × factor de altura)."
+    )
+
+    st.warning(
+        "Actualmente solo funciona para sistemas Transversa de Mercator (TM)."
+    )
+
+    st.markdown("### Datos de entrada")
+
+    col1, col2 = st.columns(2)
+
+    with col1:
+        lat = st.number_input(
+            "Latitud (°)",
+            format="%.8f"
         )
 
-    st.success(f"Factor combinado: {k_total}")
-    #st.write(4/2)
-    #st.dataframe(df)
+        lon = st.number_input(
+            "Longitud (°)",
+            format="%.8f"
+        )
 
-if __name__ == '__main__':
+    with col2:
+        h = st.number_input(
+            "Altura elipsoidal (m)",
+            min_value=0.0,
+            format="%.3f"
+        )
+
+        sistemas = {
+            "MAGNA-SIRGAS Bogotá (EPSG:3116)": 3116,
+            "MAGNA-SIRGAS Origen Nacional (EPSG:9377)": 9377,
+            "MAGNA-SIRGAS Oeste (EPSG:3115)": 3115
+        }
+
+        sistema_nombre = st.selectbox(
+            "Sistema de referencia",
+            list(sistemas.keys())
+        )
+
+    if st.button(
+        "Calcular Factor de Escala",
+        use_container_width=True
+    ):
+
+        try:
+
+            k_total, k_proy, k_alt = factor_combinado(
+                lon,
+                lat,
+                h,
+                sistemas[sistema_nombre]
+            )
+
+            st.success(
+                "Factor de escala calculado correctamente."
+            )
+
+            col1, col2, col3 = st.columns(3)
+
+            col1.metric(
+                "Factor Combinado",
+                f"{k_total:.8f}"
+            )
+
+            col2.metric(
+                "Factor Proyección",
+                f"{k_proy:.8f}"
+            )
+
+            col3.metric(
+                "Factor Altura",
+                f"{k_alt:.8f}"
+            )
+
+        except Exception as e:
+
+            st.error(
+                f"No fue posible realizar el cálculo: {e}"
+            )
+
+    st.divider()
+
+    st.caption(
+        "Desarrollado por Alejandro López Bayona"
+    )
+
+
+if __name__ == "__main__":
     main()
-
