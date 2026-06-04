@@ -1,6 +1,5 @@
 import streamlit as st
 from PIL import Image
-
 from calculoFE import factor_combinado
 
 logo = Image.open("logo.png")
